@@ -13,8 +13,11 @@ export default async function KitsPage() {
   ]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-gray-900">Kits</h1>
+    <div className="space-y-5 max-w-6xl">
+      <div>
+        <h1 className="text-2xl font-extrabold text-[#1a2e28]" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>Kits</h1>
+        <p className="text-sm text-[#8a9e98] mt-0.5">Browse and manage all inventory items</p>
+      </div>
       <KitTable
         kits={(kits ?? []) as unknown as Kit[]}
         chapters={(chapters ?? []) as unknown as Chapter[]}

@@ -23,45 +23,52 @@ export function StatsCards({ kits, loans }: StatsCardsProps) {
       label: "Total Kits",
       value: totalKits,
       icon: Package,
-      color: "text-blue-600 bg-blue-50",
+      accent: "#36AD7C",
+      bgAccent: "rgba(54, 173, 124, 0.08)",
     },
     {
       label: "On Loan",
       value: onLoan,
       icon: ArrowLeftRight,
-      color: "text-amber-600 bg-amber-50",
+      accent: "#e09b2d",
+      bgAccent: "rgba(224, 155, 45, 0.08)",
     },
     {
       label: "Overdue",
       value: overdue,
       icon: AlertTriangle,
-      color: overdue > 0 ? "text-red-600 bg-red-50" : "text-gray-400 bg-gray-50",
+      accent: overdue > 0 ? "#dc4a4a" : "#8a9e98",
+      bgAccent: overdue > 0 ? "rgba(220, 74, 74, 0.08)" : "rgba(138, 158, 152, 0.06)",
     },
     {
-      label: "Active Chapters",
+      label: "Chapters",
       value: uniqueChapters,
       icon: Building2,
-      color: "text-emerald-600 bg-emerald-50",
+      accent: "#1E3530",
+      bgAccent: "rgba(30, 53, 48, 0.06)",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {cards.map((card) => (
         <div
           key={card.label}
-          className="rounded-xl border border-gray-200 bg-white p-5"
+          className="group rounded-2xl border border-[#e2e8e6] bg-white p-5 hover:shadow-sm transition-shadow"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-between mb-3">
             <div
-              className={`flex h-10 w-10 items-center justify-center rounded-lg ${card.color}`}
+              className="flex h-9 w-9 items-center justify-center rounded-xl"
+              style={{ background: card.bgAccent }}
             >
-              <card.icon className="h-5 w-5" />
+              <card.icon className="h-[18px] w-[18px]" style={{ color: card.accent }} />
             </div>
-            <div>
-              <p className="text-sm text-gray-500">{card.label}</p>
-              <p className="text-2xl font-bold text-gray-900">{card.value}</p>
-            </div>
+          </div>
+          <div className="text-3xl font-bold tracking-tight" style={{ color: '#1a2e28', fontFamily: 'Montserrat, system-ui, sans-serif' }}>
+            {card.value.toLocaleString()}
+          </div>
+          <div className="mt-0.5 text-xs font-medium" style={{ color: '#8a9e98' }}>
+            {card.label}
           </div>
         </div>
       ))}

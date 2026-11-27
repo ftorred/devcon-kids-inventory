@@ -36,11 +36,14 @@ export default async function DashboardPage() {
   );
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+    <div className="space-y-6 max-w-6xl">
+      <div>
+        <h1 className="text-2xl font-extrabold text-[#1a2e28]" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>Dashboard</h1>
+        <p className="text-sm text-[#8a9e98] mt-0.5">Overview of all chapter inventory</p>
+      </div>
       <StatsCards kits={typedKits} loans={typedLoans} />
       {overdueLoans.length > 0 && <OverdueAlerts loans={overdueLoans} />}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ChapterChart kits={typedKits} chapters={typedChapters} />
         <RecentActivity entries={typedAudit} />
       </div>

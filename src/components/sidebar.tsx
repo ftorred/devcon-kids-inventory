@@ -31,11 +31,22 @@ export function Sidebar({ user }: { user: User }) {
 
   const navContent = (
     <>
-      <div className="flex h-16 items-center gap-2 border-b px-6">
-        <span className="text-xl">🐴</span>
-        <span className="font-bold text-gray-900">DEVCON Kids</span>
+      {/* Logo */}
+      <div className="flex h-16 items-center gap-3 px-5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#36AD7C] text-white font-bold text-sm" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>
+          DK
+        </div>
+        <div>
+          <div className="text-sm font-bold text-white leading-tight" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>DEVCON Kids</div>
+          <div className="text-[11px] text-white/40 leading-tight">Inventory Hub</div>
+        </div>
       </div>
-      <nav className="flex-1 space-y-1 p-3">
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 pt-4 space-y-0.5">
+        <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-widest text-white/30" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>
+          Menu
+        </div>
         {navItems.map((item) => {
           const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
           return (
@@ -43,25 +54,33 @@ export function Sidebar({ user }: { user: User }) {
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium transition-all ${
                 active
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                  ? "bg-[rgba(54,173,124,0.15)] text-[#36AD7C]"
+                  : "text-white/60 hover:bg-white/[0.06] hover:text-white/90"
               }`}
             >
-              <item.icon className="h-5 w-5" />
+              <item.icon className={`h-[18px] w-[18px] ${active ? "text-[#36AD7C]" : ""}`} />
               {item.label}
+              {active && (
+                <div className="ml-auto h-1.5 w-1.5 rounded-full bg-[#36AD7C]" />
+              )}
             </Link>
           );
         })}
       </nav>
-      <div className="border-t p-3">
-        <div className="flex items-center gap-3 px-3 py-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-sm font-medium text-emerald-700">
+
+      {/* User */}
+      <div className="border-t border-white/10 p-3">
+        <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-white/[0.06] transition-colors">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#36AD7C]/20 text-xs font-semibold text-[#36AD7C]">
             {user.email?.[0]?.toUpperCase()}
           </div>
-          <div className="flex-1 truncate text-sm text-gray-600">{user.email}</div>
-          <button onClick={handleLogout} className="text-gray-400 hover:text-gray-600">
+          <div className="flex-1 min-w-0">
+            <div className="truncate text-xs font-medium text-white/80">{user.email?.split("@")[0]}</div>
+            <div className="truncate text-[10px] text-white/30">{user.email?.split("@")[1]}</div>
+          </div>
+          <button onClick={handleLogout} className="text-white/30 hover:text-white/70 transition-colors">
             <LogOut className="h-4 w-4" />
           </button>
         </div>
@@ -74,19 +93,19 @@ export function Sidebar({ user }: { user: User }) {
       {/* Mobile hamburger */}
       <button
         onClick={() => setMobileOpen(true)}
-        className="fixed left-4 top-4 z-40 rounded-lg bg-white p-2 shadow-md md:hidden"
+        className="fixed left-4 top-4 z-40 rounded-lg bg-[#1E3530] p-2.5 shadow-lg md:hidden"
       >
-        <Menu className="h-5 w-5" />
+        <Menu className="h-5 w-5 text-white" />
       </button>
 
       {/* Mobile overlay */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative flex h-full w-64 flex-col bg-white">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <aside className="relative flex h-full w-72 flex-col bg-[#1E3530] shadow-2xl">
             <button
               onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-5 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-5 text-white/40 hover:text-white/70"
             >
               <X className="h-5 w-5" />
             </button>
@@ -96,7 +115,7 @@ export function Sidebar({ user }: { user: User }) {
       )}
 
       {/* Desktop sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-gray-200 bg-white md:flex">
+      <aside className="hidden w-[260px] shrink-0 flex-col bg-[#1E3530] md:flex">
         {navContent}
       </aside>
     </>

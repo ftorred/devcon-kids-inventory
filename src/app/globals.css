@@ -1,26 +1,91 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Nunito+Sans:wght@400;500;600;700&display=swap');
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* DEVCON Brand */
+  --brand-emerald: #36AD7C;
+  --brand-emerald-light: #e8f5ef;
+  --brand-emerald-dark: #2a8a63;
+  --brand-mint: #F3F6F5;
+  --brand-ink: #1E3530;
+
+  /* Surfaces */
+  --bg-app: #f8faf9;
+  --bg-card: #ffffff;
+  --bg-sidebar: var(--brand-ink);
+  --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --bg-sidebar-active: rgba(54, 173, 124, 0.15);
+
+  /* Text */
+  --text-primary: #1a2e28;
+  --text-secondary: #5a706a;
+  --text-tertiary: #8a9e98;
+  --text-inverse: #f0f5f3;
+  --text-inverse-muted: rgba(240, 245, 243, 0.6);
+
+  /* Borders */
+  --border-default: #e2e8e6;
+  --border-subtle: #eef2f0;
+
+  /* Status */
+  --status-danger: #dc4a4a;
+  --status-danger-bg: #fef2f2;
+  --status-warning: #e09b2d;
+  --status-warning-bg: #fefce8;
+  --status-success: var(--brand-emerald);
+  --status-success-bg: var(--brand-emerald-light);
+
+  --background: var(--bg-app);
+  --foreground: var(--text-primary);
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: 'Nunito Sans', system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+table { font-variant-numeric: tabular-nums; }
+th {
+  font-family: 'Montserrat', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--brand-emerald);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+::selection {
+  background: var(--brand-emerald-light);
+  color: var(--brand-ink);
+}
+
+a, button { transition: all 0.15s ease; }
