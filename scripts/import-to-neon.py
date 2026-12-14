@@ -44,7 +44,8 @@ def parse_date(s):
         try:
             m, d, y = int(parts[0]), int(parts[1]), int(parts[2])
             if y < 100: y += 2000
-            return f"{y:04d}-{m:02d}-{d:02d}"
+            from datetime import date as _d
+            return _d(y, m, d).isoformat()
         except ValueError:
             pass
     return None
@@ -114,7 +115,9 @@ def main():
             elif "LGU DONATED KITS" in first:
                 section = "donated"
                 continue
-            elif "PERMANENT KITS" in first or "KIT NUMBER" in first.lower():
+            elif "PERMANENT KITS" in first or "KIT NUMBER" in first:
+                continue
+            if (row[1].strip().lower() if len(row) > 1 else "") == "kit name":
                 continue
 
             kit_name = row[1].strip() if len(row) > 1 else ""
@@ -162,7 +165,7 @@ VALUES ({escape(chapter_id)}, 'permanent', {escape(kit_code)}, {escape(kit_name)
 VALUES ({escape(chapter_id)}, 'hq_loaned', {escape(kit_code)}, {escape(kit_name)}, {qty}, {escape(cond)}, {escape(notes)})
 RETURNING id;"""
                 result = subprocess.run(
-                    [PSQL, DATABASE_URL, "-t", "-A", "-c", kit_sql],
+                    [PSQL, DATABASE_URL, "-q", "-t", "-A", "-c", kit_sql],
                     capture_output=True, text=True, timeout=10
                 )
                 kit_id = result.stdout.strip()
