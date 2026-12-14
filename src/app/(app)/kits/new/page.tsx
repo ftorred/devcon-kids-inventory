@@ -1,15 +1,11 @@
-import { connection } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getAllChapters } from "@/lib/db/queries";
 import { KitForm } from "@/components/kits/kit-form";
 import { createKit } from "../actions";
-import type { Chapter } from "@/lib/types/database";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 export default async function NewKitPage() {
-  await connection();
-  const supabase = await createClient();
-  const { data: chapters } = await supabase.from("chapters").select("*").order("name");
+  const chapters = await getAllChapters();
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -20,11 +16,7 @@ export default async function NewKitPage() {
         <h1 className="text-2xl font-bold text-gray-900">Add Kit</h1>
       </div>
       <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <KitForm
-          chapters={(chapters ?? []) as unknown as Chapter[]}
-          action={createKit}
-          submitLabel="Add Kit"
-        />
+        <KitForm chapters={chapters} action={createKit} submitLabel="Add Kit" />
       </div>
     </div>
   );

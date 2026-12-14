@@ -31,7 +31,7 @@ export interface Kit {
   date_acquired: string | null;
   created_at: string;
   updated_at: string;
-  chapter?: Chapter;
+  chapter?: { name: string } & Partial<Chapter>;
 }
 
 export interface Loan {
@@ -47,9 +47,9 @@ export interface Loan {
   notes: string | null;
   created_at: string;
   updated_at: string;
-  kit?: Kit;
-  from_chapter?: Chapter;
-  to_chapter?: Chapter;
+  kit?: { kit_name: string; kit_code?: string | null } & Partial<Kit>;
+  from_chapter?: { name: string } & Partial<Chapter>;
+  to_chapter?: { name: string } & Partial<Chapter>;
 }
 
 export interface Profile {

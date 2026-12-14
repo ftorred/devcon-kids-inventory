@@ -1,19 +1,11 @@
-import { connection } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getKitsWithChapter, getAllChapters } from "@/lib/db/queries";
 import { LoanForm } from "@/components/loans/loan-form";
 import { createLoan } from "../actions";
-import type { Kit, Chapter } from "@/lib/types/database";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 export default async function NewLoanPage() {
-  await connection();
-  const supabase = await createClient();
-
-  const [{ data: kits }, { data: chapters }] = await Promise.all([
-    supabase.from("kits").select("*").order("kit_name"),
-    supabase.from("chapters").select("*").order("name"),
-  ]);
+  const [kits, chapters] = await Promise.all([getKitsWithChapter(), getAllChapters()]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -24,11 +16,7 @@ export default async function NewLoanPage() {
         <h1 className="text-2xl font-bold text-gray-900">New Loan</h1>
       </div>
       <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <LoanForm
-          kits={(kits ?? []) as unknown as Kit[]}
-          chapters={(chapters ?? []) as unknown as Chapter[]}
-          action={createLoan}
-        />
+        <LoanForm kits={kits} chapters={chapters} action={createLoan} />
       </div>
     </div>
   );

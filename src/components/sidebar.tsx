@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
+import { signOut } from "next-auth/react";
 import {
   LayoutDashboard, Package, ArrowLeftRight, Building2, Settings, LogOut, Menu, X,
 } from "lucide-react";
 import { useState } from "react";
-import type { User } from "@supabase/supabase-js";
+
+interface SidebarUser {
+  name?: string | null;
+  email?: string | null;
+  image?: string | null;
+}
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -18,16 +22,11 @@ const navItems = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function Sidebar({ user }: { user: User }) {
+export function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleLogout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.push("/login");
-  };
+  const handleLogout = () => signOut({ callbackUrl: "/login" });
 
   const navContent = (
     <>
@@ -74,11 +73,11 @@ export function Sidebar({ user }: { user: User }) {
       <div className="border-t border-white/10 p-3">
         <div className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-white/[0.06] transition-colors">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#36AD7C]/20 text-xs font-semibold text-[#36AD7C]">
-            {user.email?.[0]?.toUpperCase()}
+            {user.name?.[0]?.toUpperCase() ?? user.email?.[0]?.toUpperCase() ?? "?"}
           </div>
           <div className="flex-1 min-w-0">
-            <div className="truncate text-xs font-medium text-white/80">{user.email?.split("@")[0]}</div>
-            <div className="truncate text-[10px] text-white/30">{user.email?.split("@")[1]}</div>
+            <div className="truncate text-xs font-medium text-white/80">{user.name ?? user.email?.split("@")[0]}</div>
+            <div className="truncate text-[10px] text-white/30">{user.email}</div>
           </div>
           <button onClick={handleLogout} className="text-white/30 hover:text-white/70 transition-colors">
             <LogOut className="h-4 w-4" />
@@ -90,7 +89,6 @@ export function Sidebar({ user }: { user: User }) {
 
   return (
     <>
-      {/* Mobile hamburger */}
       <button
         onClick={() => setMobileOpen(true)}
         className="fixed left-4 top-4 z-40 rounded-lg bg-[#1E3530] p-2.5 shadow-lg md:hidden"
@@ -98,7 +96,6 @@ export function Sidebar({ user }: { user: User }) {
         <Menu className="h-5 w-5 text-white" />
       </button>
 
-      {/* Mobile overlay */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
@@ -114,7 +111,6 @@ export function Sidebar({ user }: { user: User }) {
         </div>
       )}
 
-      {/* Desktop sidebar */}
       <aside className="hidden w-[260px] shrink-0 flex-col bg-[#1E3530] md:flex">
         {navContent}
       </aside>

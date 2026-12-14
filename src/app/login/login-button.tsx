@@ -1,19 +1,11 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
+import { signIn } from "next-auth/react";
 
 export function LoginButton() {
-  const handleLogin = async () => {
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-  };
-
   return (
     <button
-      onClick={handleLogin}
+      onClick={() => signIn("google", { callbackUrl: "/" })}
       className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#e2e8e6] bg-white px-4 py-3.5 text-sm font-semibold text-[#1E3530] shadow-sm hover:shadow-md hover:border-[#36AD7C]/30 transition-all"
     >
       <svg className="h-5 w-5" viewBox="0 0 24 24">

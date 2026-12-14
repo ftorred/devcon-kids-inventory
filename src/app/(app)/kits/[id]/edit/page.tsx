@@ -1,26 +1,13 @@
-import { connection } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getKitById, getAllChapters } from "@/lib/db/queries";
 import { notFound } from "next/navigation";
 import { KitForm } from "@/components/kits/kit-form";
 import { updateKit } from "../../actions";
-import type { Kit, Chapter } from "@/lib/types/database";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
-export default async function EditKitPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  await connection();
+export default async function EditKitPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await createClient();
-
-  const [{ data: kit }, { data: chapters }] = await Promise.all([
-    supabase.from("kits").select("*").eq("id", id).single(),
-    supabase.from("chapters").select("*").order("name"),
-  ]);
-
+  const [kit, chapters] = await Promise.all([getKitById(id), getAllChapters()]);
   if (!kit) notFound();
 
   const boundUpdate = async (formData: FormData) => {
@@ -37,12 +24,7 @@ export default async function EditKitPage({
         <h1 className="text-2xl font-bold text-gray-900">Edit Kit</h1>
       </div>
       <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <KitForm
-          chapters={(chapters ?? []) as unknown as Chapter[]}
-          kit={kit as unknown as Kit}
-          action={boundUpdate}
-          submitLabel="Save Changes"
-        />
+        <KitForm chapters={chapters} kit={kit} action={boundUpdate} submitLabel="Save Changes" />
       </div>
     </div>
   );

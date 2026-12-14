@@ -1,10 +1,8 @@
-import { connection } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getKitById } from "@/lib/db/queries";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { deleteKit } from "../actions";
-import type { Kit } from "@/lib/types/database";
 
 const ownershipLabels: Record<string, string> = {
   permanent: "Permanent",
@@ -20,23 +18,10 @@ const conditionColors: Record<string, string> = {
   decommissioned: "text-gray-500 bg-gray-100",
 };
 
-export default async function KitDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  await connection();
+export default async function KitDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data: kit } = await supabase
-    .from("kits")
-    .select("*, chapter:chapters(name)")
-    .eq("id", id)
-    .single();
-
+  const kit = await getKitById(id);
   if (!kit) notFound();
-
-  const typedKit = kit as unknown as Kit;
 
   const deleteAction = async () => {
     "use server";
@@ -50,55 +35,31 @@ export default async function KitDetailPage({
           <Link href="/kits" className="text-gray-400 hover:text-gray-600">
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">{typedKit.kit_name}</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{kit.kit_name}</h1>
         </div>
         <div className="flex gap-2">
-          <Link
-            href={`/kits/${id}/edit`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-          >
+          <Link href={`/kits/${id}/edit`} className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
             <Pencil className="h-4 w-4" /> Edit
           </Link>
           <form action={deleteAction}>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
-              onClick={(e) => {
-                if (!confirm("Delete this kit?")) e.preventDefault();
-              }}
-            >
+            <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50" onClick={(e) => { if (!confirm("Delete this kit?")) e.preventDefault(); }}>
               <Trash2 className="h-4 w-4" /> Delete
             </button>
           </form>
         </div>
       </div>
-
       <div className="rounded-xl border border-gray-200 bg-white">
         <dl className="divide-y divide-gray-100">
-          <Row label="Kit Code" value={typedKit.kit_code || "—"} />
-          <Row label="Chapter" value={typedKit.chapter?.name || "—"} />
-          <Row label="Ownership" value={ownershipLabels[typedKit.ownership_type]} />
-          <Row label="Category" value={typedKit.category || "—"} />
-          <Row label="Quantity" value={String(typedKit.quantity)} />
-          <Row
-            label="Condition"
-            value={
-              <span
-                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${conditionColors[typedKit.condition]}`}
-              >
-                {typedKit.condition.replace("_", " ")}
-              </span>
-            }
-          />
-          <Row label="Storage" value={typedKit.storage_location || "—"} />
-          <Row label="Date Acquired" value={typedKit.date_acquired || "—"} />
-          {typedKit.ownership_type === "lgu_donated" && (
-            <>
-              <Row label="Donor" value={typedKit.donor_name || "—"} />
-              <Row label="Date Donated" value={typedKit.date_donated || "—"} />
-            </>
-          )}
-          <Row label="Notes" value={typedKit.notes || "—"} />
+          <Row label="Kit Code" value={kit.kit_code || "\u2014"} />
+          <Row label="Chapter" value={kit.chapter?.name || "\u2014"} />
+          <Row label="Ownership" value={ownershipLabels[kit.ownership_type]} />
+          <Row label="Category" value={kit.category || "\u2014"} />
+          <Row label="Quantity" value={String(kit.quantity)} />
+          <Row label="Condition" value={<span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${conditionColors[kit.condition]}`}>{kit.condition.replace("_", " ")}</span>} />
+          <Row label="Storage" value={kit.storage_location || "\u2014"} />
+          <Row label="Date Acquired" value={kit.date_acquired || "\u2014"} />
+          {kit.ownership_type === "lgu_donated" && (<><Row label="Donor" value={kit.donor_name || "\u2014"} /><Row label="Date Donated" value={kit.date_donated || "\u2014"} /></>)}
+          <Row label="Notes" value={kit.notes || "\u2014"} />
         </dl>
       </div>
     </div>
