@@ -1,77 +1,38 @@
-import type { Kit, Loan } from "@/lib/types/database";
-import { Package, ArrowLeftRight, AlertTriangle, Building2 } from "lucide-react";
+import type { Kit } from "@/lib/types/database";
 
 interface StatsCardsProps {
   kits: Kit[];
-  loans: Loan[];
+  activeLoans: number;
+  overdue: number;
+  chapters: number;
 }
 
-export function StatsCards({ kits, loans }: StatsCardsProps) {
+/** The four headline figures, set large inside the dashboard band. */
+export function StatsCards({ kits, activeLoans, overdue, chapters }: StatsCardsProps) {
   const totalKits = kits.reduce((sum, k) => sum + k.quantity, 0);
-  const onLoan = loans.filter((l) => l.status === "on_loan").length;
-  const overdue = loans.filter(
-    (l) =>
-      l.status === "overdue" ||
-      (l.status === "on_loan" &&
-        l.expected_return &&
-        new Date(l.expected_return) < new Date())
-  ).length;
-  const uniqueChapters = new Set(kits.map((k) => k.chapter_id)).size;
 
-  const cards = [
-    {
-      label: "Total Kits",
-      value: totalKits,
-      icon: Package,
-      accent: "#36AD7C",
-      bgAccent: "rgba(54, 173, 124, 0.08)",
-    },
-    {
-      label: "On Loan",
-      value: onLoan,
-      icon: ArrowLeftRight,
-      accent: "#e09b2d",
-      bgAccent: "rgba(224, 155, 45, 0.08)",
-    },
-    {
-      label: "Overdue",
-      value: overdue,
-      icon: AlertTriangle,
-      accent: overdue > 0 ? "#dc4a4a" : "#8a9e98",
-      bgAccent: overdue > 0 ? "rgba(220, 74, 74, 0.08)" : "rgba(138, 158, 152, 0.06)",
-    },
-    {
-      label: "Chapters",
-      value: uniqueChapters,
-      icon: Building2,
-      accent: "#1E3530",
-      bgAccent: "rgba(30, 53, 48, 0.06)",
-    },
+  const figures = [
+    { label: "Total kits", value: totalKits },
+    { label: "Out on loan", value: activeLoans },
+    { label: "Overdue", value: overdue, alert: overdue > 0 },
+    { label: "Chapters", value: chapters },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {cards.map((card) => (
-        <div
-          key={card.label}
-          className="group rounded-2xl border border-[#e2e8e6] bg-white p-5 hover:shadow-sm transition-shadow"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl"
-              style={{ background: card.bgAccent }}
-            >
-              <card.icon className="h-[18px] w-[18px]" style={{ color: card.accent }} />
-            </div>
-          </div>
-          <div className="text-3xl font-bold tracking-tight" style={{ color: '#1a2e28', fontFamily: 'Montserrat, system-ui, sans-serif' }}>
-            {card.value.toLocaleString()}
-          </div>
-          <div className="mt-0.5 text-xs font-medium" style={{ color: '#8a9e98' }}>
-            {card.label}
-          </div>
+    <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/[0.16] pt-5 xl:grid-cols-4">
+      {figures.map((f) => (
+        <div key={f.label} className="flex flex-col-reverse">
+          <dt className="mt-1.5 text-sm" style={{ color: f.alert ? "var(--coral-on-ink)" : "rgba(255,255,255,0.72)" }}>
+            {f.label}
+          </dt>
+          <dd
+            className="m-0 font-display text-[clamp(30px,2.6vw,40px)] font-extrabold leading-none tabular-nums"
+            style={f.alert ? { color: "var(--coral-on-ink-strong)" } : undefined}
+          >
+            {f.value.toLocaleString()}
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }

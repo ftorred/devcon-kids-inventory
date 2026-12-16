@@ -7,9 +7,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!session?.user) redirect("/login");
 
   return (
-    <div className="flex h-screen" style={{ background: '#f8faf9' }}>
+    <div className="flex min-h-screen flex-col bg-surface md:flex-row">
       <Sidebar user={session.user} />
-      <main className="flex-1 overflow-y-auto p-5 pt-16 md:p-8 md:pt-8">{children}</main>
+      <main className="min-w-0 flex-1">{children}</main>
     </div>
   );
 }

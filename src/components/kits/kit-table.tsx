@@ -2,8 +2,10 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { format } from "date-fns";
+import { Search } from "lucide-react";
 import type { Kit, Chapter } from "@/lib/types/database";
-import { Search, Plus, ChevronUp, ChevronDown } from "lucide-react";
+import { ConditionLabel, OwnershipChip } from "@/components/ui";
 
 interface KitTableProps {
   kits: Kit[];
@@ -13,24 +15,11 @@ interface KitTableProps {
 type SortField = "kit_name" | "quantity" | "condition" | "date_acquired";
 type SortDir = "asc" | "desc";
 
-const ownershipLabels: Record<string, string> = {
-  permanent: "Permanent",
-  hq_loaned: "HQ Loaned",
-  lgu_donated: "LGU Donated",
-};
-
-const ownershipStyles: Record<string, { bg: string; text: string }> = {
-  permanent: { bg: "rgba(54,173,124,0.1)", text: "#2a8a63" },
-  hq_loaned: { bg: "rgba(224,155,45,0.1)", text: "#b87a1e" },
-  lgu_donated: { bg: "rgba(124,58,180,0.1)", text: "#7c3ab4" },
-};
-
-const conditionStyles: Record<string, string> = {
-  good: "#36AD7C",
-  fair: "#e09b2d",
-  needs_repair: "#e07b2d",
-  missing_lost: "#dc4a4a",
-  decommissioned: "#8a9e98",
+const sortLabels: Record<SortField, string> = {
+  kit_name: "name",
+  quantity: "quantity",
+  condition: "condition",
+  date_acquired: "date acquired",
 };
 
 export function KitTable({ kits, chapters }: KitTableProps) {
@@ -80,137 +69,108 @@ export function KitTable({ kits, chapters }: KitTableProps) {
     }
   };
 
-  const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return null;
-    return sortDir === "asc" ? (
-      <ChevronUp className="inline h-3.5 w-3.5" />
-    ) : (
-      <ChevronDown className="inline h-3.5 w-3.5" />
-    );
-  };
-
-  const selectClass = "rounded-lg border border-[#e2e8e6] bg-white px-3 py-2 text-xs font-medium text-[#5a706a] focus:border-[#36AD7C] focus:outline-none focus:ring-1 focus:ring-[#36AD7C]/30";
+  const sortHeader = (field: SortField, children: React.ReactNode, right?: boolean) => (
+    <th
+      key={field}
+      scope="col"
+      aria-sort={sortField === field ? (sortDir === "asc" ? "ascending" : "descending") : undefined}
+      style={right ? { textAlign: "right" } : undefined}
+    >
+      <button
+        type="button"
+        onClick={() => toggleSort(field)}
+        className="inline-flex items-center gap-1 hover:text-text"
+        style={sortField === field ? { color: "var(--text)" } : undefined}
+      >
+        {children}
+        {sortField === field && <span aria-hidden>{sortDir === "asc" ? "↑" : "↓"}</span>}
+      </button>
+    </th>
+  );
 
   return (
-    <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a9e98]" />
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <label className="relative flex min-w-0 flex-[1_1_260px]">
+          <span className="sr-only">Search kits</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-muted" aria-hidden />
           <input
-            type="text"
-            placeholder="Search kits..."
+            type="search"
+            placeholder="Search name, code or notes"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-xl border border-[#e2e8e6] bg-white py-2.5 pl-10 pr-3 text-sm text-[#1a2e28] placeholder:text-[#8a9e98] focus:border-[#36AD7C] focus:outline-none focus:ring-2 focus:ring-[#36AD7C]/20"
+            className="field min-h-11 pl-10"
           />
-        </div>
-        <Link
-          href="/kits/new"
-          className="inline-flex items-center gap-2 rounded-xl bg-[#36AD7C] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#2a8a63] transition-colors"
-        >
-          <Plus className="h-4 w-4" /> Add Kit
-        </Link>
-      </div>
-
-      {/* Filters */}
-      <div className="flex flex-wrap gap-2">
-        <select value={filterChapter} onChange={(e) => setFilterChapter(e.target.value)} className={selectClass}>
-          <option value="">All Chapters</option>
+        </label>
+        <select aria-label="Chapter" value={filterChapter} onChange={(e) => setFilterChapter(e.target.value)} className="field min-h-11 w-auto">
+          <option value="">All chapters</option>
           {chapters.map((ch) => (
             <option key={ch.id} value={ch.id}>{ch.name}</option>
           ))}
         </select>
-        <select value={filterOwnership} onChange={(e) => setFilterOwnership(e.target.value)} className={selectClass}>
-          <option value="">All Types</option>
+        <select aria-label="Ownership" value={filterOwnership} onChange={(e) => setFilterOwnership(e.target.value)} className="field min-h-11 w-auto">
+          <option value="">Any ownership</option>
           <option value="permanent">Permanent</option>
-          <option value="hq_loaned">HQ Loaned</option>
-          <option value="lgu_donated">LGU Donated</option>
+          <option value="hq_loaned">HQ loaned</option>
+          <option value="lgu_donated">LGU donated</option>
         </select>
-        <select value={filterCondition} onChange={(e) => setFilterCondition(e.target.value)} className={selectClass}>
-          <option value="">All Conditions</option>
+        <select aria-label="Condition" value={filterCondition} onChange={(e) => setFilterCondition(e.target.value)} className="field min-h-11 w-auto">
+          <option value="">Any condition</option>
           <option value="good">Good</option>
           <option value="fair">Fair</option>
-          <option value="needs_repair">Needs Repair</option>
-          <option value="missing_lost">Missing/Lost</option>
+          <option value="needs_repair">Needs repair</option>
+          <option value="missing_lost">Missing</option>
           <option value="decommissioned">Decommissioned</option>
         </select>
       </div>
 
-      {/* Table */}
-      <div className="overflow-x-auto rounded-2xl border border-[#e2e8e6] bg-white">
-        <table className="min-w-full divide-y divide-[#eef2f0]">
+      <p className="m-0 text-sm text-text-muted" aria-live="polite">
+        Showing {filtered.length} of {kits.length} · sorted by {sortLabels[sortField]}
+      </p>
+
+      <div className="table-wrap">
+        <table className="data-table min-w-[860px]">
           <thead>
-            <tr className="bg-[#f8faf9]">
-              <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98]">Code</th>
-              <th
-                className="cursor-pointer px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98] hover:text-[#1a2e28]"
-                onClick={() => toggleSort("kit_name")}
-              >
-                Name <SortIcon field="kit_name" />
-              </th>
-              <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98]">Chapter</th>
-              <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98]">Type</th>
-              <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98]">Category</th>
-              <th
-                className="cursor-pointer px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98] hover:text-[#1a2e28]"
-                onClick={() => toggleSort("quantity")}
-              >
-                Qty <SortIcon field="quantity" />
-              </th>
-              <th
-                className="cursor-pointer px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#8a9e98] hover:text-[#1a2e28]"
-                onClick={() => toggleSort("condition")}
-              >
-                Condition <SortIcon field="condition" />
-              </th>
+            <tr>
+              {sortHeader("kit_name", "Kit")}
+              <th scope="col">Chapter</th>
+              <th scope="col">Category</th>
+              <th scope="col">Ownership</th>
+              {sortHeader("quantity", "Qty", true)}
+              {sortHeader("condition", "Condition")}
+              {sortHeader("date_acquired", "Acquired")}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#eef2f0]">
+          <tbody>
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-12 text-center text-sm text-[#8a9e98]">
-                  No kits found
+                <td colSpan={7} className="py-12 text-center text-text-muted">
+                  No kits match these filters.
                 </td>
               </tr>
             ) : (
-              filtered.map((kit) => {
-                const os = ownershipStyles[kit.ownership_type];
-                return (
-                  <tr key={kit.id} className="hover:bg-[#f8faf9] transition-colors">
-                    <td className="whitespace-nowrap px-4 py-3 text-xs font-mono text-[#8a9e98]">
-                      {kit.kit_code || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      <Link href={`/kits/${kit.id}`} className="font-semibold text-[#1a2e28] hover:text-[#36AD7C] transition-colors">
-                        {kit.kit_name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-medium text-[#5a706a]">
-                      {kit.chapter?.name ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs">
-                      <span
-                        className="inline-flex rounded-md px-2 py-1 text-[11px] font-semibold"
-                        style={{ background: os.bg, color: os.text }}
-                      >
-                        {ownershipLabels[kit.ownership_type]}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#5a706a]">{kit.category || "—"}</td>
-                    <td className="px-4 py-3 text-sm font-bold tabular-nums text-[#1a2e28]">{kit.quantity}</td>
-                    <td className="px-4 py-3 text-xs font-semibold capitalize" style={{ color: conditionStyles[kit.condition] }}>
-                      {kit.condition.replace("_", " ")}
-                    </td>
-                  </tr>
-                );
-              })
+              filtered.map((kit) => (
+                <tr key={kit.id}>
+                  <th scope="row">
+                    <Link href={`/kits/${kit.id}`} className="flex flex-col hover:text-violet-strong">
+                      <b className="text-[15px]">{kit.kit_name}</b>
+                      {kit.kit_code && <span className="text-[13px] text-text-muted">{kit.kit_code}</span>}
+                    </Link>
+                  </th>
+                  <td>{kit.chapter?.name ?? "—"}</td>
+                  <td>{kit.category || "—"}</td>
+                  <td><OwnershipChip type={kit.ownership_type} /></td>
+                  <td className="text-right font-bold" style={{ textAlign: "right" }}>{kit.quantity}</td>
+                  <td><ConditionLabel condition={kit.condition} /></td>
+                  <td className="whitespace-nowrap text-text-muted">
+                    {kit.date_acquired ? format(new Date(kit.date_acquired), "MMM yyyy") : "—"}
+                  </td>
+                </tr>
+              ))
             )}
           </tbody>
         </table>
       </div>
-
-      <p className="text-xs font-medium text-[#8a9e98] tabular-nums">{filtered.length} kit{filtered.length !== 1 ? "s" : ""}</p>
     </div>
   );
 }

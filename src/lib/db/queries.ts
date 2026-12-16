@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { kits, loans, chapters, auditLog } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Kit, Loan, Chapter, AuditLogEntry } from "@/lib/types/database";
 
 export async function getKitsWithChapter(): Promise<Kit[]> {
@@ -143,5 +144,35 @@ export async function getRecentAudit(): Promise<AuditLogEntry[]> {
     action: r.action,
     changes: (r.changes as Record<string, { old: unknown; new: unknown }>) ?? {},
     created_at: r.createdAt?.toISOString() ?? "",
+  }));
+}
+
+/** Every loan of one kit, newest first, with both chapter names. */
+export async function getLoansForKit(kitId: string): Promise<Loan[]> {
+  const fromChapter = alias(chapters, "from_chapter");
+  const toChapter = alias(chapters, "to_chapter");
+  const rows = await db
+    .select()
+    .from(loans)
+    .leftJoin(fromChapter, eq(loans.fromChapterId, fromChapter.id))
+    .leftJoin(toChapter, eq(loans.toChapterId, toChapter.id))
+    .where(eq(loans.kitId, kitId))
+    .orderBy(desc(loans.dateSent));
+
+  return rows.map((r) => ({
+    id: r.loans.id,
+    kit_id: r.loans.kitId,
+    from_chapter_id: r.loans.fromChapterId,
+    to_chapter_id: r.loans.toChapterId,
+    purpose: r.loans.purpose,
+    date_sent: r.loans.dateSent,
+    expected_return: r.loans.expectedReturn,
+    actual_return: r.loans.actualReturn,
+    status: r.loans.status ?? "on_loan",
+    notes: r.loans.notes,
+    created_at: r.loans.createdAt?.toISOString() ?? "",
+    updated_at: r.loans.updatedAt?.toISOString() ?? "",
+    from_chapter: r.from_chapter ? { name: r.from_chapter.name } : undefined,
+    to_chapter: r.to_chapter ? { name: r.to_chapter.name } : undefined,
   }));
 }

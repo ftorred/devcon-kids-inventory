@@ -1,13 +1,11 @@
-import { getLoansWithDetails } from "@/lib/db/queries";
-import { LoanTable } from "@/components/loans/loan-table";
+import { getDashboardLoans } from "@/lib/db/queries";
+import { LoanTable, type LoanTab } from "@/components/loans/loan-table";
 
-export default async function LoansPage() {
-  const loans = await getLoansWithDetails();
+const tabs: LoanTab[] = ["active", "overdue", "returned"];
 
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-gray-900">Loans</h1>
-      <LoanTable loans={loans} />
-    </div>
-  );
+export default async function LoansPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const [loans, { tab }] = await Promise.all([getDashboardLoans(), searchParams]);
+  const initialTab = tabs.includes(tab as LoanTab) ? (tab as LoanTab) : "active";
+
+  return <LoanTable loans={loans} initialTab={initialTab} />;
 }
