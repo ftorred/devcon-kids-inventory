@@ -2,176 +2,176 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import type { Loan, LoanStatus } from "@/lib/types/database";
-import { markReturned } from "@/app/(app)/loans/actions";
 import { differenceInDays, format } from "date-fns";
-import { Plus, CheckCircle } from "lucide-react";
+import type { Loan } from "@/lib/types/database";
+import { PageBand, PlusIcon, daysLate, effectiveStatus, plural } from "@/components/ui";
+import { MarkReturnedButton } from "./mark-returned-button";
 
-interface LoanTableProps {
-  loans: Loan[];
+export type LoanTab = "active" | "overdue" | "returned";
+
+const fmt = (iso: string | null, pattern = "d MMM") => (iso ? format(new Date(iso), pattern) : "—");
+
+function DueBack({ loan }: { loan: Loan }) {
+  const st = effectiveStatus(loan);
+
+  if (st === "returned") {
+    const late = loan.actual_return && loan.expected_return && loan.actual_return > loan.expected_return;
+    return (
+      <span className="text-text-muted">
+        Returned {fmt(loan.actual_return)}
+        {late && " · late"}
+      </span>
+    );
+  }
+
+  if (!loan.expected_return) return <span className="text-text-muted">No return date</span>;
+
+  if (st === "overdue") {
+    const late = daysLate(loan.expected_return);
+    return (
+      <div className="flex flex-col gap-1.5">
+        <span className="whitespace-nowrap font-bold text-coral-text">
+          {fmt(loan.expected_return)} · {plural(late, "day")} late
+        </span>
+        <span className="h-1.5 rounded-full bg-coral" />
+      </div>
+    );
+  }
+
+  const total = Math.max(differenceInDays(new Date(loan.expected_return), new Date(loan.date_sent)), 1);
+  const used = Math.min(Math.max(differenceInDays(new Date(), new Date(loan.date_sent)), 0), total);
+  const left = Math.max(differenceInDays(new Date(loan.expected_return), new Date()), 0);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="whitespace-nowrap">
+        {fmt(loan.expected_return)} · <span className="text-text-muted">{left === 0 ? "due today" : `${plural(left, "day")} left`}</span>
+      </span>
+      <span className="h-1.5 rounded-full bg-muted">
+        <span className="block h-full rounded-full bg-violet" style={{ width: `${(used / total) * 100}%` }} />
+      </span>
+    </div>
+  );
 }
 
-const statusColors: Record<LoanStatus, string> = {
-  on_loan: "bg-amber-100 text-amber-700",
-  overdue: "bg-red-100 text-red-700",
-  returned: "bg-gray-100 text-gray-500",
-};
+export function LoanTable({ loans, initialTab = "active" }: { loans: Loan[]; initialTab?: LoanTab }) {
+  const [tab, setTab] = useState<LoanTab>(initialTab);
 
-type FilterTab = "all" | LoanStatus;
+  const groups = useMemo(() => {
+    const active = loans.filter((l) => l.status !== "returned");
+    const overdue = active
+      .filter((l) => effectiveStatus(l) === "overdue")
+      .sort((a, b) => (a.expected_return ?? "").localeCompare(b.expected_return ?? ""));
+    const returned = loans.filter((l) => l.status === "returned");
+    const sortedActive = [...active].sort((a, b) =>
+      (a.expected_return ?? "9999").localeCompare(b.expected_return ?? "9999")
+    );
+    return { active: sortedActive, overdue, returned };
+  }, [loans]);
 
-export function LoanTable({ loans }: LoanTableProps) {
-  const [tab, setTab] = useState<FilterTab>("all");
+  const dueThisWeek = groups.active.filter((l) => {
+    if (effectiveStatus(l) !== "on_loan" || !l.expected_return) return false;
+    return differenceInDays(new Date(l.expected_return), new Date()) <= 7;
+  }).length;
 
-  const filtered = useMemo(() => {
-    if (tab === "all") return loans;
-    return loans.filter((l) => {
-      if (tab === "overdue") {
-        return (
-          l.status === "overdue" ||
-          (l.status === "on_loan" &&
-            l.expected_return &&
-            new Date(l.expected_return) < new Date())
-        );
-      }
-      return l.status === tab;
-    });
-  }, [loans, tab]);
+  const rows = groups[tab];
+  const n = groups.active.length;
 
-  const getEffectiveStatus = (loan: Loan): LoanStatus => {
-    if (loan.status === "returned") return "returned";
-    if (
-      loan.status === "on_loan" &&
-      loan.expected_return &&
-      new Date(loan.expected_return) < new Date()
-    )
-      return "overdue";
-    return loan.status;
-  };
-
-  const handleReturn = async (loanId: string) => {
-    if (!confirm("Mark this loan as returned?")) return;
-    await markReturned(loanId);
-    window.location.reload();
-  };
-
-  const tabs: { key: FilterTab; label: string }[] = [
-    { key: "all", label: `All (${loans.length})` },
-    {
-      key: "on_loan",
-      label: `On Loan (${loans.filter((l) => l.status === "on_loan").length})`,
-    },
-    {
-      key: "overdue",
-      label: `Overdue (${loans.filter((l) => getEffectiveStatus(l) === "overdue").length})`,
-    },
-    {
-      key: "returned",
-      label: `Returned (${loans.filter((l) => l.status === "returned").length})`,
-    },
+  const tabs: { key: LoanTab; label: string; alert?: boolean }[] = [
+    { key: "active", label: `Active · ${groups.active.length}` },
+    { key: "overdue", label: `Overdue · ${groups.overdue.length}`, alert: groups.overdue.length > 0 },
+    { key: "returned", label: `Returned · ${groups.returned.length}` },
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
-          {tabs.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                tab === t.key
-                  ? "bg-white text-gray-900 shadow-sm"
-                  : "text-gray-500 hover:text-gray-700"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+    <>
+      <PageBand
+        title={n === 0 ? "No kits are out on loan" : `${plural(n, "kit")} ${n === 1 ? "is" : "are"} out on loan`}
+        lede={
+          <>
+            {groups.overdue.length > 0 && (
+              <span className="font-bold text-coral-on-ink">
+                {groups.overdue.length === 1 ? "1 is" : `${groups.overdue.length} are`} past the return date.{" "}
+              </span>
+            )}
+            {dueThisWeek > 0 ? `${dueThisWeek} more ${dueThisWeek === 1 ? "is" : "are"} due back this week.` : n > 0 && groups.overdue.length === 0 ? "None are late." : null}
+          </>
+        }
+        actions={
+          <Link href="/loans/new" className="btn btn-primary min-h-12 text-base">
+            <PlusIcon /> New loan
+          </Link>
+        }
+      >
+        <div role="tablist" aria-label="Loan status" className="-mb-px flex flex-wrap gap-1">
+          {tabs.map((t) => {
+            const selected = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setTab(t.key)}
+                className="min-h-12 rounded-t-xl px-[18px] font-display text-[15px] font-bold"
+                style={{
+                  background: selected ? "var(--bg-app)" : "transparent",
+                  color: selected ? "var(--text)" : t.alert ? "var(--coral-on-ink)" : "rgba(255,255,255,0.8)",
+                }}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
-        <Link
-          href="/loans/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
-        >
-          <Plus className="h-4 w-4" /> New Loan
-        </Link>
-      </div>
+      </PageBand>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Kit</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">From → To</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Purpose</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Date Sent</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Expected Return</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Status</th>
-              <th className="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {filtered.length === 0 ? (
+      <div className="page pt-6">
+        <div className="table-wrap">
+          <table className="data-table min-w-[880px]">
+            <thead>
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-400">
-                  No loans found
-                </td>
+                <th scope="col" style={{ width: "25%" }}>Kit</th>
+                <th scope="col" style={{ width: "21%" }}>From → to</th>
+                <th scope="col" style={{ width: "18%" }}>Purpose</th>
+                <th scope="col" style={{ width: "22%" }}>Due back</th>
+                <th scope="col" style={{ width: "14%" }}>{tab === "returned" ? "Sent" : "Action"}</th>
               </tr>
-            ) : (
-              filtered.map((loan) => {
-                const effectiveStatus = getEffectiveStatus(loan);
-                const daysInfo =
-                  effectiveStatus === "overdue" && loan.expected_return
-                    ? `${differenceInDays(new Date(), new Date(loan.expected_return))}d overdue`
-                    : effectiveStatus === "on_loan" && loan.expected_return
-                      ? `${differenceInDays(new Date(loan.expected_return), new Date())}d left`
-                      : "";
-
-                return (
-                  <tr key={loan.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                      {loan.kit?.kit_name ?? "Unknown"}
+            </thead>
+            <tbody>
+              {rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center text-text-muted">
+                    {tab === "overdue" ? "Nothing is overdue." : tab === "returned" ? "No returned loans yet." : "No kits are out on loan."}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((loan) => (
+                  <tr key={loan.id}>
+                    <th scope="row">
+                      <Link href={`/kits/${loan.kit_id}`} className="flex flex-col hover:text-violet-strong">
+                        <b className="text-[15px]">{loan.kit?.kit_name ?? "Unknown kit"}</b>
+                        {loan.kit?.kit_code && <span className="text-[13px] text-text-muted">{loan.kit.kit_code}</span>}
+                      </Link>
+                    </th>
+                    <td>
+                      {loan.from_chapter?.name || "?"} → <b>{loan.to_chapter?.name ?? "?"}</b>
                     </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {loan.from_chapter?.name} → {loan.to_chapter?.name}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600 max-w-48 truncate">
-                      {loan.purpose || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {format(new Date(loan.date_sent), "MMM d, yyyy")}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {loan.expected_return
-                        ? format(new Date(loan.expected_return), "MMM d, yyyy")
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusColors[effectiveStatus]}`}
-                      >
-                        {effectiveStatus.replace("_", " ")}
-                      </span>
-                      {daysInfo && (
-                        <span className="ml-1.5 text-xs text-gray-400">{daysInfo}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      {effectiveStatus !== "returned" && (
-                        <button
-                          onClick={() => handleReturn(loan.id)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:text-emerald-800"
-                        >
-                          <CheckCircle className="h-3.5 w-3.5" /> Return
-                        </button>
+                    <td className="text-text-2">{loan.purpose || "—"}</td>
+                    <td><DueBack loan={loan} /></td>
+                    <td>
+                      {loan.status === "returned" ? (
+                        <span className="text-text-muted">{fmt(loan.date_sent, "d MMM yyyy")}</span>
+                      ) : (
+                        <MarkReturnedButton loanId={loan.id} />
                       )}
                     </td>
                   </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

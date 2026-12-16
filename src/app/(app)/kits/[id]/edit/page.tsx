@@ -1,9 +1,8 @@
-import { getKitById, getAllChapters } from "@/lib/db/queries";
 import { notFound } from "next/navigation";
+import { getKitById, getAllChapters } from "@/lib/db/queries";
 import { KitForm } from "@/components/kits/kit-form";
+import { PageBand } from "@/components/ui";
 import { updateKit } from "../../actions";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 export default async function EditKitPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,16 +15,16 @@ export default async function EditKitPage({ params }: { params: Promise<{ id: st
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href={`/kits/${id}`} className="text-gray-400 hover:text-gray-600">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h1 className="text-2xl font-bold text-gray-900">Edit Kit</h1>
+    <>
+      <PageBand
+        narrow
+        back={{ href: `/kits/${id}`, label: kit.kit_name }}
+        eyebrow={kit.kit_code ?? undefined}
+        title="Edit kit"
+      />
+      <div className="page pt-7">
+        <KitForm chapters={chapters} kit={kit} action={boundUpdate} submitLabel="Save changes" cancelHref={`/kits/${id}`} />
       </div>
-      <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <KitForm chapters={chapters} kit={kit} action={boundUpdate} submitLabel="Save Changes" />
-      </div>
-    </div>
+    </>
   );
 }

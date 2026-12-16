@@ -1,57 +1,58 @@
-import type { Loan } from "@/lib/types/database";
-import { AlertTriangle, ExternalLink } from "lucide-react";
-import { differenceInDays } from "date-fns";
 import Link from "next/link";
+import { format } from "date-fns";
+import type { Loan } from "@/lib/types/database";
+import { daysLate } from "@/components/ui";
+import { MarkReturnedButton } from "@/components/loans/mark-returned-button";
 
-interface OverdueAlertsProps {
-  loans: Loan[];
-}
-
-export function OverdueAlerts({ loans }: OverdueAlertsProps) {
+export function OverdueAlerts({ loans }: { loans: Loan[] }) {
   return (
-    <div className="rounded-2xl border border-[#dc4a4a]/20 bg-gradient-to-r from-[#fef2f2] to-white p-5">
-      <div className="flex items-center gap-2 mb-4">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#dc4a4a]/10">
-          <AlertTriangle className="h-4 w-4 text-[#dc4a4a]" />
-        </div>
-        <h3 className="text-sm font-bold text-[#dc4a4a]" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>
-          {loans.length} Overdue
-        </h3>
-        <Link href="/loans" className="ml-auto text-xs font-medium text-[#dc4a4a]/60 hover:text-[#dc4a4a] flex items-center gap-1">
-          View all <ExternalLink className="h-3 w-3" />
+    <section className="card flex min-w-0 flex-[1_1_420px] flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 className="card-title">Overdue returns</h2>
+        <Link href="/loans?tab=overdue" className="text-[15px] font-bold text-violet-strong hover:text-ink">
+          All loans
         </Link>
       </div>
-      <div className="space-y-2">
-        {loans.slice(0, 5).map((loan) => {
-          const daysOverdue = loan.expected_return
-            ? differenceInDays(new Date(), new Date(loan.expected_return))
-            : 0;
-          return (
-            <div
-              key={loan.id}
-              className="flex items-center justify-between rounded-xl bg-white/80 border border-[#dc4a4a]/10 px-4 py-2.5"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="h-2 w-2 rounded-full bg-[#dc4a4a] animate-pulse shrink-0" />
-                <span className="text-sm font-medium text-[#1a2e28] truncate">
-                  {loan.kit?.kit_name ?? "Unknown Kit"}
-                </span>
-                <span className="text-xs text-[#8a9e98] shrink-0">
-                  → {loan.to_chapter?.name ?? "Unknown"}
-                </span>
-              </div>
-              <span className="text-xs font-semibold text-[#dc4a4a] tabular-nums shrink-0 ml-3">
-                {daysOverdue}d
-              </span>
-            </div>
-          );
-        })}
-        {loans.length > 5 && (
-          <p className="text-xs text-[#8a9e98] text-center pt-1">
-            +{loans.length - 5} more overdue loans
-          </p>
-        )}
-      </div>
-    </div>
+
+      {loans.length === 0 ? (
+        <p className="m-0 border-t border-line pt-4 text-text-muted">
+          Nothing is overdue. Every kit on loan is inside its return date.
+        </p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {loans.slice(0, 6).map((loan) => {
+            const late = daysLate(loan.expected_return);
+            return (
+              <li key={loan.id} className="flex flex-wrap items-center gap-4 border-t border-line py-3.5">
+                <div className="flex w-16 shrink-0 flex-col items-center text-coral-text">
+                  <span className="font-display text-[28px] font-extrabold leading-none">{late}</span>
+                  <span className="text-[13px]">{late === 1 ? "day late" : "days late"}</span>
+                </div>
+                <div className="flex min-w-0 flex-[1_1_200px] flex-col">
+                  <Link href={`/kits/${loan.kit_id}`} className="font-bold text-text hover:text-violet-strong">
+                    {loan.kit?.kit_name ?? "Unknown kit"}
+                  </Link>
+                  <span className="text-sm text-text-muted">
+                    {[
+                      loan.kit?.kit_code,
+                      `${loan.from_chapter?.name || "?"} → ${loan.to_chapter?.name ?? "?"}`,
+                      loan.expected_return && `due ${format(new Date(loan.expected_return), "d MMM")}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </div>
+                <MarkReturnedButton loanId={loan.id} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {loans.length > 6 && (
+        <p className="m-0 text-sm text-text-muted">
+          {loans.length - 6} more overdue on the <Link href="/loans?tab=overdue" className="font-bold text-violet-strong">loans page</Link>.
+        </p>
+      )}
+    </section>
   );
 }

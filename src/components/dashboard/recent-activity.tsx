@@ -1,15 +1,10 @@
+import { format, isToday } from "date-fns";
 import type { AuditLogEntry } from "@/lib/types/database";
-import { formatDistanceToNow } from "date-fns";
-import { Clock } from "lucide-react";
-
-interface RecentActivityProps {
-  entries: AuditLogEntry[];
-}
 
 const actionLabels: Record<string, string> = {
-  insert: "Created",
-  update: "Updated",
-  delete: "Deleted",
+  insert: "added",
+  update: "updated",
+  delete: "deleted",
 };
 
 const tableLabels: Record<string, string> = {
@@ -18,47 +13,39 @@ const tableLabels: Record<string, string> = {
   chapters: "Chapter",
 };
 
-export function RecentActivity({ entries }: RecentActivityProps) {
+function subject(entry: AuditLogEntry): string | null {
+  const c = entry.changes as Record<string, { old?: unknown; new?: unknown } | undefined> | null;
+  const name = c?.kit_name?.new ?? c?.kit_name?.old ?? c?.name?.new ?? c?.name?.old;
+  return typeof name === "string" ? name : null;
+}
+
+export function RecentActivity({ entries }: { entries: AuditLogEntry[] }) {
   return (
-    <div className="rounded-2xl border border-[#e2e8e6] bg-white p-5">
-      <h3 className="text-sm font-bold text-[#1a2e28] mb-5" style={{ fontFamily: 'Montserrat, system-ui, sans-serif' }}>
-        Recent Activity
-      </h3>
+    <section className="card flex min-w-0 flex-[1_1_340px] flex-col gap-4">
+      <h2 className="card-title">Recent activity</h2>
       {entries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f3f6f5] mb-3">
-            <Clock className="h-5 w-5 text-[#8a9e98]" />
-          </div>
-          <p className="text-sm text-[#8a9e98]">No recent activity</p>
-          <p className="text-xs text-[#8a9e98]/60 mt-0.5">Changes will appear here</p>
-        </div>
+        <p className="m-0 border-t border-line pt-4 text-text-muted">
+          No changes yet. New kits, loans and returns will show up here.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {entries.map((entry) => (
-            <div
-              key={entry.id}
-              className="flex items-center justify-between pb-3 border-b border-[#eef2f0] last:border-0 last:pb-0"
-            >
-              <div className="flex items-center gap-3">
-                <div className="h-2 w-2 rounded-full bg-[#36AD7C]" />
-                <div className="text-sm">
-                  <span className="font-semibold text-[#1a2e28]">
-                    {actionLabels[entry.action] ?? entry.action}
-                  </span>{" "}
-                  <span className="text-[#5a706a]">
-                    {tableLabels[entry.table_name] ?? entry.table_name}
-                  </span>
-                </div>
-              </div>
-              <span className="text-[11px] text-[#8a9e98] tabular-nums">
-                {formatDistanceToNow(new Date(entry.created_at), {
-                  addSuffix: true,
-                })}
-              </span>
-            </div>
-          ))}
-        </div>
+        <ol className="m-0 flex list-none flex-col p-0">
+          {entries.map((entry) => {
+            const when = new Date(entry.created_at);
+            const name = subject(entry);
+            return (
+              <li key={entry.id} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 border-t border-line py-3">
+                <span className="text-sm text-text-muted tabular-nums">
+                  {isToday(when) ? `Today ${format(when, "H:mm")}` : format(when, "d MMM")}
+                </span>
+                <span>
+                  {tableLabels[entry.table_name] ?? entry.table_name}{" "}
+                  {name && <b>{name}</b>} {actionLabels[entry.action] ?? entry.action}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
       )}
-    </div>
+    </section>
   );
 }

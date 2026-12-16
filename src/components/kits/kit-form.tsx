@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { Kit, Chapter, KitOwnership, KitCondition } from "@/lib/types/database";
+import { ownershipLabels } from "@/components/ui";
 
 interface KitFormProps {
   chapters: Chapter[];
   kit?: Kit;
   action: (formData: FormData) => Promise<void>;
   submitLabel: string;
+  cancelHref?: string;
 }
 
 const categories = [
@@ -22,15 +25,23 @@ const categories = [
 const conditions: { value: KitCondition; label: string }[] = [
   { value: "good", label: "Good" },
   { value: "fair", label: "Fair" },
-  { value: "needs_repair", label: "Needs Repair" },
-  { value: "missing_lost", label: "Missing/Lost" },
+  { value: "needs_repair", label: "Needs repair" },
+  { value: "missing_lost", label: "Missing or lost" },
   { value: "decommissioned", label: "Decommissioned" },
 ];
 
-export function KitForm({ chapters, kit, action, submitLabel }: KitFormProps) {
-  const [ownershipType, setOwnershipType] = useState<KitOwnership>(
-    kit?.ownership_type ?? "permanent"
+function Field({ id, label, children, hint }: { id: string; label: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <div className="flex min-w-0 flex-col">
+      <label htmlFor={id} className="field-label">{label}</label>
+      {children}
+      {hint && <span className="mt-1 text-sm text-text-muted">{hint}</span>}
+    </div>
   );
+}
+
+export function KitForm({ chapters, kit, action, submitLabel, cancelHref = "/kits" }: KitFormProps) {
+  const [ownershipType, setOwnershipType] = useState<KitOwnership>(kit?.ownership_type ?? "permanent");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (formData: FormData) => {
@@ -43,205 +54,116 @@ export function KitForm({ chapters, kit, action, submitLabel }: KitFormProps) {
   };
 
   return (
-    <form action={handleSubmit} className="space-y-6">
-      {/* Chapter */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Chapter *</label>
-        <select
-          name="chapter_id"
-          defaultValue={kit?.chapter_id ?? ""}
-          required
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-        >
-          <option value="">Select chapter...</option>
-          {chapters.map((ch) => (
-            <option key={ch.id} value={ch.id}>
-              {ch.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Ownership Type */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Ownership Type *</label>
-        <div className="flex gap-4">
-          {(["permanent", "hq_loaned", "lgu_donated"] as KitOwnership[]).map((type) => (
-            <label key={type} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="ownership_type"
-                value={type}
-                checked={ownershipType === type}
-                onChange={() => setOwnershipType(type)}
-                className="text-emerald-600 focus:ring-emerald-500"
-              />
-              <span className="text-sm capitalize">{type.replace("_", " ")}</span>
-            </label>
-          ))}
+    <form action={handleSubmit} className="flex max-w-[760px] flex-col gap-5">
+      <fieldset className="card fieldset">
+        <legend className="legend">What it is</legend>
+        <Field id="kit_name" label="Kit name">
+          <input id="kit_name" name="kit_name" className="field" defaultValue={kit?.kit_name ?? ""} required placeholder="e.g. micro:bit starter kit" />
+        </Field>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
+          <Field id="kit_code" label="Kit code (optional)">
+            <input id="kit_code" name="kit_code" className="field" defaultValue={kit?.kit_code ?? ""} placeholder="e.g. MB-001" />
+          </Field>
+          <Field id="category" label="Category">
+            <select id="category" name="category" className="field" defaultValue={kit?.category ?? ""}>
+              <option value="">Choose a category</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </Field>
+          <Field id="quantity" label="Quantity">
+            <input id="quantity" name="quantity" type="number" min={1} required className="field" defaultValue={kit?.quantity ?? 1} />
+          </Field>
         </div>
-      </div>
+      </fieldset>
 
-      {/* Kit Code + Name */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Kit Code</label>
-          <input
-            type="text"
-            name="kit_code"
-            defaultValue={kit?.kit_code ?? ""}
-            placeholder="e.g. MB-001"
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Kit Name *</label>
-          <input
-            type="text"
-            name="kit_name"
-            defaultValue={kit?.kit_name ?? ""}
-            required
-            placeholder="e.g. micro:bit Starter Kit"
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-        </div>
-      </div>
-
-      {/* Category + Quantity */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Category</label>
-          <select
-            name="category"
-            defaultValue={kit?.category ?? ""}
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          >
-            <option value="">Select category...</option>
-            {categories.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
+      <fieldset className="card fieldset">
+        <legend className="legend">Who owns it</legend>
+        <Field id="chapter_id" label="Chapter">
+          <select id="chapter_id" name="chapter_id" className="field" defaultValue={kit?.chapter_id ?? ""} required>
+            <option value="">Choose a chapter</option>
+            {chapters.map((ch) => (
+              <option key={ch.id} value={ch.id}>{ch.name}</option>
             ))}
           </select>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Quantity *</label>
-          <input
-            type="number"
-            name="quantity"
-            defaultValue={kit?.quantity ?? 1}
-            min={1}
-            required
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-        </div>
-      </div>
-
-      {/* Condition + Storage */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Condition</label>
-          <select
-            name="condition"
-            defaultValue={kit?.condition ?? "good"}
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          >
-            {conditions.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700">Storage Location</label>
-          <input
-            type="text"
-            name="storage_location"
-            defaultValue={kit?.storage_location ?? ""}
-            placeholder="e.g. Chapter HQ Cabinet A"
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-          />
-        </div>
-      </div>
-
-      {/* Date Acquired */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Date Acquired</label>
-        <input
-          type="date"
-          name="date_acquired"
-          defaultValue={kit?.date_acquired ?? ""}
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:w-auto"
-        />
-      </div>
-
-      {/* LGU Donated fields */}
-      {ownershipType === "lgu_donated" && (
-        <div className="rounded-lg border border-purple-200 bg-purple-50 p-4 space-y-4">
-          <h4 className="text-sm font-medium text-purple-800">LGU Donation Details</h4>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Donor Name</label>
-              <input
-                type="text"
-                name="donor_name"
-                defaultValue={kit?.donor_name ?? ""}
-                placeholder="e.g. Manila LGU - Youth Dev Office"
-                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Date Donated</label>
-              <input
-                type="date"
-                name="date_donated"
-                defaultValue={kit?.date_donated ?? ""}
-                className="mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              />
-            </div>
+        </Field>
+        <div className="flex flex-col gap-2">
+          <span id="ownership-label" className="text-[15px] font-bold">Ownership</span>
+          <div role="radiogroup" aria-labelledby="ownership-label" className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+            {(["permanent", "hq_loaned", "lgu_donated"] as KitOwnership[]).map((type) => {
+              const on = ownershipType === type;
+              return (
+                <label
+                  key={type}
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] px-2 text-center font-display text-sm font-bold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-[var(--focus)]"
+                  style={{
+                    background: on ? "#fff" : "transparent",
+                    color: on ? "var(--text)" : "var(--text-muted)",
+                    boxShadow: on ? "0 1px 3px rgba(42,26,79,0.18)" : undefined,
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="ownership_type"
+                    value={type}
+                    checked={on}
+                    onChange={() => setOwnershipType(type)}
+                    className="sr-only"
+                  />
+                  {ownershipLabels[type]}
+                </label>
+              );
+            })}
           </div>
         </div>
-      )}
-
-      {ownershipType === "hq_loaned" && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-          <p className="text-sm text-amber-800">
-            💡 After saving this kit, create a <strong>Loan record</strong> from the Loans page to track its lending status.
+        {ownershipType === "lgu_donated" && (
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 rounded-xl p-4" style={{ background: "var(--blue-panel)" }}>
+            <Field id="donor_name" label="Donor">
+              <input id="donor_name" name="donor_name" className="field" defaultValue={kit?.donor_name ?? ""} placeholder="e.g. Manila LGU, Youth Dev Office" />
+            </Field>
+            <Field id="date_donated" label="Date donated">
+              <input id="date_donated" name="date_donated" type="date" className="field" defaultValue={kit?.date_donated ?? ""} />
+            </Field>
+          </div>
+        )}
+        {ownershipType === "hq_loaned" && (
+          <p className="m-0 rounded-xl p-4 text-[15px]" style={{ background: "var(--amber-tint)", color: "var(--amber-text)" }}>
+            After saving, record the loan on the <Link href="/loans/new" className="font-bold underline">new loan</Link> page so its return date is tracked.
           </p>
-        </div>
-      )}
+        )}
+      </fieldset>
 
-      {/* Notes */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700">Notes</label>
-        <textarea
-          name="notes"
-          defaultValue={kit?.notes ?? ""}
-          rows={3}
-          placeholder="Any additional notes..."
-          className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-        />
-      </div>
+      <fieldset className="card fieldset">
+        <legend className="legend">Where it is and what shape it&apos;s in</legend>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+          <Field id="condition" label="Condition">
+            <select id="condition" name="condition" className="field" defaultValue={kit?.condition ?? "good"}>
+              {conditions.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </Field>
+          <Field id="storage_location" label="Storage location">
+            <input id="storage_location" name="storage_location" className="field" defaultValue={kit?.storage_location ?? ""} placeholder="e.g. Chapter office, cabinet A" />
+          </Field>
+          <Field id="date_acquired" label="Date acquired">
+            <input id="date_acquired" name="date_acquired" type="date" className="field" defaultValue={kit?.date_acquired ?? ""} />
+          </Field>
+        </div>
+        <Field id="notes" label="Notes">
+          <textarea id="notes" name="notes" rows={3} className="field" defaultValue={kit?.notes ?? ""} placeholder="What's inside, what to check before and after each use" />
+        </Field>
+      </fieldset>
 
       {/* Hidden photo_urls (managed by photo upload component) */}
       <input type="hidden" name="photo_urls" value={JSON.stringify(kit?.photo_urls ?? [])} />
 
-      {/* Submit */}
-      <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-emerald-600 px-6 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {submitting ? "Saving..." : submitLabel}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={submitting} className="btn btn-dark min-h-12 px-6 text-base">
+          {submitting ? "Saving…" : submitLabel}
         </button>
-        <a
-          href="/kits"
-          className="rounded-lg border border-gray-300 px-6 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          Cancel
-        </a>
+        <Link href={cancelHref} className="btn btn-outline min-h-12 px-6 text-base">Cancel</Link>
       </div>
     </form>
   );

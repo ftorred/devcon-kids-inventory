@@ -1,91 +1,189 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Nunito+Sans:wght@400;500;600;700&display=swap');
 
+/* DEVCON Kids — purple redesign tokens (mirrors the "Kids inventory redesign" canvas) */
 :root {
-  /* DEVCON Brand */
-  --brand-emerald: #36AD7C;
-  --brand-emerald-light: #e8f5ef;
-  --brand-emerald-dark: #2a8a63;
-  --brand-mint: #F3F6F5;
-  --brand-ink: #1E3530;
+  /* Deep fields: sidebar + page bands */
+  --ink: #2A1A4F;
+  --ink-deep: #1C1038;
+  --ink-line: rgba(255, 255, 255, 0.12);
+
+  /* Violet: actions, bars, "good" */
+  --violet: #A98BFA;
+  --violet-soft: #CDB8FF;
+  --violet-strong: #6B3FD4;
+  --violet-text: #5A32B8;
+  --violet-tint: #EFE8FF;
+  --focus: #7C4DEB;
 
   /* Surfaces */
-  --bg-app: #f8faf9;
+  --bg-app: #F6F4FA;
   --bg-card: #ffffff;
-  --bg-sidebar: var(--brand-ink);
-  --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
-  --bg-sidebar-active: rgba(54, 173, 124, 0.15);
+  --bg-hover: #FAF8FD;
+  --bg-muted: #EFECF5;
 
   /* Text */
-  --text-primary: #1a2e28;
-  --text-secondary: #5a706a;
-  --text-tertiary: #8a9e98;
-  --text-inverse: #f0f5f3;
-  --text-inverse-muted: rgba(240, 245, 243, 0.6);
+  --text: #1D1530;
+  --text-2: #3A3150;
+  --text-muted: #5F5775;
+  --text-faint: #A49DB5;
+  --on-ink: #ffffff;
+  --on-ink-muted: rgba(255, 255, 255, 0.78);
 
-  /* Borders */
-  --border-default: #e2e8e6;
-  --border-subtle: #eef2f0;
+  /* Lines */
+  --line: #E7E3EF;
+  --line-strong: #DFDAEA;
+  --line-row: #ECE9F2;
+  --field-border: #CEC7DD;
 
-  /* Status */
-  --status-danger: #dc4a4a;
-  --status-danger-bg: #fef2f2;
-  --status-warning: #e09b2d;
-  --status-warning-bg: #fefce8;
-  --status-success: var(--brand-emerald);
-  --status-success-bg: var(--brand-emerald-light);
+  /* Accent: overdue / needs repair */
+  --coral: #E8553D;
+  --coral-text: #C63A24;
+  --coral-tint: #FCE3DD;
+  --coral-on-ink: #FFB4A5;
+  --coral-on-ink-strong: #FF8A73;
+
+  /* Ownership + fair */
+  --amber: #E0A23A;
+  --amber-tint: #FDF0D8;
+  --amber-text: #8A5B0C;
+  --blue-tint: #E7EEF9;
+  --blue-text: #2C4F86;
+  --blue-panel: #F1F5FB;
 
   --background: var(--bg-app);
-  --foreground: var(--text-primary);
-
-  /* Radius */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --foreground: var(--text);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: 'Nunito Sans', system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-ink-deep: var(--ink-deep);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-violet-strong: var(--violet-strong);
+  --color-violet-tint: var(--violet-tint);
+  --color-surface: var(--bg-app);
+  --color-muted: var(--bg-muted);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-muted: var(--text-muted);
+  --color-line: var(--line);
+  --color-coral: var(--coral);
+  --color-coral-text: var(--coral-text);
+  --color-coral-on-ink: var(--coral-on-ink);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Nunito Sans', system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Montserrat', system-ui, sans-serif;
-  letter-spacing: -0.01em;
+  font-family: var(--font-heading), system-ui, sans-serif;
+  text-wrap: balance;
 }
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
 
 table { font-variant-numeric: tabular-nums; }
-th {
-  font-family: 'Montserrat', system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
 
 *:focus-visible {
-  outline: 2px solid var(--brand-emerald);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
 }
 
 ::selection {
-  background: var(--brand-emerald-light);
-  color: var(--brand-ink);
+  background: var(--violet-tint);
+  color: var(--ink);
 }
 
-a, button { transition: all 0.15s ease; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+@layer components {
+  /* Deep purple page band at the top of every screen */
+  .band {
+    background: var(--ink);
+    color: var(--on-ink);
+    padding: 36px clamp(16px, 4vw, 48px) 32px;
+  }
+  .band-title {
+    margin: 0;
+    font: 800 clamp(30px, 4vw, 46px)/1.05 var(--font-heading), system-ui, sans-serif;
+  }
+  .band-lede { margin: 0; font-size: 17px; color: rgba(255, 255, 255, 0.8); }
+  .band-back {
+    display: inline-flex; align-items: center; align-self: flex-start; gap: 6px;
+    min-height: 44px; color: var(--violet-soft); font-weight: 700; font-size: 15px;
+  }
+  .band-back:hover { color: #fff; }
+
+  .page { max-width: 1240px; padding: 28px clamp(16px, 4vw, 48px) 48px; }
+
+  .card { background: var(--bg-card); border-radius: 16px; padding: 24px; }
+  .card-title { margin: 0; font: 700 22px var(--font-heading), system-ui, sans-serif; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 18px; border-radius: 12px; white-space: nowrap;
+    font: 700 15px var(--font-heading), system-ui, sans-serif; cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-primary { background: var(--violet); color: var(--ink-deep); }
+  .btn-primary:hover { background: var(--violet-soft); }
+  .btn-dark { background: var(--ink); color: #fff; }
+  .btn-dark:hover { background: var(--ink-deep); }
+  .btn-outline { border: 1.5px solid var(--ink); color: var(--ink); background: transparent; }
+  .btn-outline:hover { background: var(--violet-tint); }
+  .btn-on-ink { border: 1.5px solid rgba(255, 255, 255, 0.5); color: #fff; background: transparent; }
+  .btn-on-ink:hover { background: rgba(255, 255, 255, 0.08); }
+  .btn-danger { border: 1.5px solid var(--coral); color: var(--coral-on-ink); background: transparent; }
+  .btn-danger:hover { background: rgba(232, 85, 61, 0.16); }
+  .btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+
+  /* Form fields */
+  .field {
+    box-sizing: border-box; width: 100%; min-height: 48px;
+    border: 1.5px solid var(--field-border); border-radius: 10px;
+    background: #fff; color: var(--text); padding: 10px 12px; font-size: 16px;
+  }
+  .field:focus { border-color: var(--violet); outline: none; box-shadow: 0 0 0 3px rgba(169, 139, 250, 0.3); }
+  .field::placeholder { color: var(--text-faint); }
+  .field-label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .fieldset { margin: 0; border: 0; display: flex; flex-direction: column; gap: 18px; }
+  .legend { float: left; padding: 0; margin-bottom: 4px; font: 700 20px var(--font-heading), system-ui, sans-serif; }
+
+  /* Chips + status dots */
+  .chip {
+    display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 99px;
+    font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+  /* Ruled data table */
+  .data-table {
+    width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip;
+    background: #fff; border-radius: 16px;
+  }
+  .data-table th {
+    font: 600 13px var(--font-heading), system-ui, sans-serif; color: var(--text-muted);
+    text-align: left; padding: 14px 16px; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+  }
+  .data-table td, .data-table tbody th {
+    padding: 14px 16px; border-bottom: 1px solid var(--line-row); font-size: 15px;
+    vertical-align: middle; text-align: left; font-family: inherit; font-weight: 400; color: var(--text);
+    white-space: normal;
+  }
+  .data-table tbody tr:last-child td, .data-table tbody tr:last-child th { border-bottom: 0; }
+  .data-table tbody tr:hover td, .data-table tbody tr:hover th { background: var(--bg-hover); }
+  .table-wrap { overflow-x: auto; border-radius: 16px; }
+}
