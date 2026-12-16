@@ -123,6 +123,9 @@ def main():
             kit_name = row[1].strip() if len(row) > 1 else ""
             if not kit_name:
                 continue
+            # Sample/template row on the sheet, not a real kit
+            if kit_name.lower() == "indoor inventory drone kit":
+                continue
 
             kit_code = row[0].strip() if row[0].strip() else None
 
