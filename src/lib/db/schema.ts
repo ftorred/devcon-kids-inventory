@@ -1,6 +1,6 @@
 import {
   pgTable, pgEnum, uuid, text, integer, boolean, date,
-  timestamp, jsonb,
+  timestamp, jsonb, primaryKey,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 
@@ -30,7 +30,7 @@ export const accounts = pgTable("accounts", {
   scope: text("scope"),
   id_token: text("id_token"),
   session_state: text("session_state"),
-});
+}, (t) => [primaryKey({ columns: [t.provider, t.providerAccountId] })]);
 
 export const sessions = pgTable("sessions", {
   sessionToken: text("sessionToken").primaryKey(),
@@ -42,7 +42,7 @@ export const verificationTokens = pgTable("verification_tokens", {
   identifier: text("identifier").notNull(),
   token: text("token").notNull(),
   expires: timestamp("expires", { mode: "date" }).notNull(),
-});
+}, (t) => [primaryKey({ columns: [t.identifier, t.token] })]);
 
 // ---- App tables ----
 export const chapters = pgTable("chapters", {
